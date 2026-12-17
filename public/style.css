@@ -1779,3 +1779,15 @@ body{
   html{scroll-behavior:auto!important}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Automatic promotion: 4+ units, one discount per order */
+.shop-promotion{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;margin:0 0 12px;padding:13px 18px;background:#f1e8d9;border:1px solid #dfd2c0;border-radius:16px;color:#17191d;text-align:center}
+.shop-promotion strong{font-size:1.2rem;color:#725a2b;font-weight:800}
+.shop-promotion span{font-size:.9rem;line-height:1.4}
+.cart-promo{margin:0;padding:8px 10px;border:1px solid #dfd2c0;border-radius:10px;background:#f1e8d9;color:#725a2b;font-weight:700;text-align:center;font-size:.85rem;line-height:1.35}
+.cart-discount-row{display:grid;gap:4px;padding:5px 2px;font-size:.85rem;line-height:1.35}
+.cart-discount-row>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cart-discount-row>div:last-child{font-weight:700;color:#725a2b}
+.cart-promo[hidden],.cart-discount-row[hidden],.checkout-discount-mini[hidden]{display:none!important}
+.checkout-discount-mini strong,.payment-discount-line b{color:#725a2b!important}
+@media(max-width:620px){.shop-promotion{padding:11px 12px;gap:2px 8px}.shop-promotion span{font-size:.82rem}}

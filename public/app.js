@@ -335,6 +335,24 @@ function cartTotalValue() {
 }
 
 const DELIVERY_FEE = 30;
+const DISCOUNT_MIN_UNITS = 4;
+const ORDER_DISCOUNT = 15;
+function cartUnitCount() {
+  return cartSnapshot().reduce((sum, item) => sum + item.qty, 0);
+}
+function cartDiscountValue() {
+  return cartUnitCount() >= DISCOUNT_MIN_UNITS ? Math.min(ORDER_DISCOUNT, cartTotalValue()) : 0;
+}
+function discountedCartTotal() {
+  return cartTotalValue() - cartDiscountValue();
+}
+function discountSummaryLine() {
+  const discount = cartDiscountValue();
+  return discount ? `<div class="payment-summary-line payment-discount-line">
+    <div><strong>הנחת 4 מוצרים ומעלה</strong></div>
+    <b>−₪${discount}</b>
+  </div>` : "";
+}
 
 function selectedDeliveryMethod() {
   return document.querySelector('input[name="delivery"]:checked')?.value || "משלוח";
@@ -345,7 +363,7 @@ function deliveryFeeValue() {
 }
 
 function checkoutGrandTotal() {
-  return cartTotalValue() + deliveryFeeValue();
+  return discountedCartTotal() + deliveryFeeValue();
 }
 
 function setCheckoutStep(step) {
@@ -374,7 +392,7 @@ function renderPaymentSummary() {
       </div>
       <b>₪${item.product.priceValue * item.qty}</b>
     </div>
-  `).join("") + `
+  `).join("") + discountSummaryLine() + `
     <div class="payment-summary-line payment-shipping-line">
       <div>
         <strong>${selectedDeliveryMethod() === "משלוח" ? "משלוח" : "איסוף עצמי"}</strong>
@@ -392,6 +410,10 @@ function renderPaymentSummary() {
   const productsTotal = cartTotalValue();
   const grandTotal = checkoutGrandTotal();
   checkoutTotalStep1.textContent = "₪" + productsTotal;
+  const discountStep1 = $("#checkout-discount-step1");
+  const discountAmount = cartDiscountValue();
+  discountStep1.hidden = !discountAmount;
+  $("#checkout-discount-value").textContent = "−₪" + discountAmount;
   const shippingStep1 = $("#checkout-shipping-step1");
   const grandTotalStep1 = $("#checkout-grand-total-step1");
   if (shippingStep1) shippingStep1.textContent = "₪" + shipping;
@@ -422,6 +444,7 @@ function renderSuccessSummary() {
         <b>₪${item.product.priceValue * item.qty}</b>
       </div>
     `).join("")}
+    ${discountSummaryLine()}
     <div class="payment-summary-line">
       <div>
         <strong>${selectedDeliveryMethod() === "משלוח" ? "משלוח" : "איסוף עצמי"}</strong>
@@ -474,7 +497,14 @@ function renderCart() {
   $("#cart-count").textContent = totalUnits;
   $("#mobile-cart-count").textContent = totalUnits;
   cartItems.innerHTML = "";
-  $("#cart-total").textContent = "₪" + totalCost;
+  const discount = cartDiscountValue();
+  $("#cart-total").textContent = "₪" + (totalCost - discount);
+  $("#cart-discount-row").hidden = !discount;
+  $("#cart-discount-original").textContent = "₪" + totalCost;
+  $("#cart-discount-value").textContent = "−₪" + discount;
+  const promo = $("#cart-promo");
+  promo.hidden = !items.length;
+  promo.textContent = discount ? "ההנחה הופעלה! חסכתם ₪15" : `הוסיפו עוד ${DISCOUNT_MIN_UNITS - totalUnits === 1 ? "יחידה אחת" : (DISCOUNT_MIN_UNITS - totalUnits) + " יחידות"} וקבלו ₪15 הנחה`;
   $("#cart-total-wrap").hidden = items.length === 0;
 
   if (!items.length) {
@@ -561,12 +591,14 @@ checkoutStartButton?.addEventListener("click", e => {
 $("#whatsapp-order").addEventListener("click", () => {
   const items = cartSnapshot();
   if (!items.length) return;
-  const totalCost = cartTotalValue();
+  const totalCost = discountedCartTotal();
+  const discount = cartDiscountValue();
+  const discountText = discount ? `\nהנחת 4 מוצרים ומעלה: −₪${discount}\n` : "";
   const list = items.map((item, i) =>
     `${i+1}. ${item.product.name} — ₪${item.product.priceValue} × ${item.qty} = ₪${item.product.priceValue * item.qty} — צבע: ${item.color}`
   ).join("\n");
 
-  window.open(waLink(`שלום, אני רוצה להזמין את המוצרים הבאים:\n${list}\n\nסה״כ עלות המוצרים: ₪${totalCost}\n\nאשמח להמשך הזמנה.`), "_blank");
+  window.open(waLink(`שלום, אני רוצה להזמין את המוצרים הבאים:\n${list}\n${discountText}\nסה״כ עלות המוצרים: ₪${totalCost}\n\nאשמח להמשך הזמנה.`), "_blank");
 });
 
 document.querySelectorAll('input[name="delivery"]').forEach(radio => {
