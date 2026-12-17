@@ -11,8 +11,9 @@ const baseTop=()=>({x:0,z:0,w:1,d:1});
 const makeStep=(n,now)=>({startAt:now,period:period(n),phase:crypto.getRandomValues(new Uint8Array(1))[0]%2 ? .5 : 0,axis:n%2?"z":"x",tolerance:tolerance(n),span:1.35});
 function land(top,step,delta){
   const axis=step.axis,dim=axis==="x"?"w":"d";
-  if(Math.abs(delta)<=step.tolerance)return {top:{...top},perfect:true};
   const overlap=top[dim]-Math.abs(delta);
+  if(overlap<=0)return null;
+  if(Math.abs(delta)<=step.tolerance)return {top:{...top},perfect:true};
   if(overlap<.075)return null;
   return {top:{...top,[axis]:top[axis]+delta/2,[dim]:overlap},perfect:false};
 }
