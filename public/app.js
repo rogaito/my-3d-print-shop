@@ -29,7 +29,14 @@ let checkoutCustomer = null;
 let activeProductId = null;
 let selectedProductColor = "";
 let selectedCategory = "הכל";
-let cart = normalizeCart(JSON.parse(localStorage.getItem("3d-cart") || "[]"));
+function readStorage(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
+  catch { return fallback; }
+}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* keep the current session usable */ }
+}
+let cart = normalizeCart(readStorage("3d-cart", []));
 
 function productById(id) {
   return PRODUCTS.find(p => p.id === id);
@@ -46,7 +53,7 @@ function imageForColor(product, color) {
 
 function installProductImageFallback(img, product) {
   if (!img || !product) return;
-  img.addEventListener("error", () => {
+  const onError = () => {
     const fallback = product.image || "";
     const current = img.getAttribute("src") || "";
     if (fallback && current !== fallback) {
@@ -62,13 +69,15 @@ function installProductImageFallback(img, product) {
         : "product-image-fallback";
     placeholder.innerHTML = `<span>3D</span><strong>${escapeHtml(product.name)}</strong>`;
     img.replaceWith(placeholder);
-  });
+  };
+  img.addEventListener("error", onError);
+  if (img.complete && img.getAttribute("src") && !img.naturalWidth) onError();
 }
 
 function updateProductImage(product, color) {
   const src = imageForColor(product, color);
   productModalMedia.innerHTML = src
-    ? `<img src="${src}" alt="${product.name}${color ? " בצבע " + color : ""}" class="product-color-image">`
+    ? `<img src="${src}" alt="${product.name}${color ? " בצבע " + color : ""}" class="product-color-image" decoding="async">`
     : `<div class="product-image-fallback product-modal-fallback"><span>3D</span><strong>${escapeHtml(product.name)}</strong></div>`;
   installProductImageFallback(productModalMedia.querySelector("img"), product);
 }
@@ -119,7 +128,7 @@ function initRealHeroProducts() {
     }[product.id] || defaultColor(product.id);
     const src = imageForColor(product, preferredColor);
     installProductImageFallback(img, product);
-    if (src) img.src = src;
+    if (src && img.getAttribute("src") !== src) img.src = src;
   });
 
   document.querySelectorAll("[data-hero-product]").forEach(button => {
@@ -142,25 +151,31 @@ categories.forEach(cat => {
 });
 document.querySelector(".chip")?.classList.add("active");
 
-function productMatches(p) {
-  const term = search.value.trim().toLowerCase();
+const searchableProducts = new Map(PRODUCTS.map(p => [p.id, `${p.name} ${p.description} ${p.category} ${(p.colors || []).join(" ")}`.toLowerCase()]));
+const productCards = new Map();
+function productMatches(p, term) {
   const byCat = selectedCategory === "הכל" || p.category === selectedCategory;
-  const byText = !term || `${p.name} ${p.description} ${p.category} ${(p.colors || []).join(" ")}`.toLowerCase().includes(term);
+  const byText = !term || searchableProducts.get(p.id).includes(term);
   return byCat && byText;
 }
 
 function renderProducts() {
-  const products = PRODUCTS.filter(productMatches);
-  grid.innerHTML = "";
+  const term = search.value.trim().toLowerCase();
+  const products = PRODUCTS.filter(p => productMatches(p, term));
   empty.hidden = products.length !== 0;
   resultCount.textContent = `${products.length} מוצרים`;
-
-  products.forEach(p => {
+  const visibleIds = new Set(products.map(p => p.id));
+  if (productCards.size) {
+    productCards.forEach((card, id) => { card.hidden = !visibleIds.has(id); });
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  PRODUCTS.forEach(p => {
     const card = document.createElement("article");
     card.className = "product-card";
     const cardImage = imageForColor(p, defaultColor(p.id));
     const media = cardImage
-      ? `<img src="${cardImage}" alt="${p.name}" class="product-image">`
+      ? `<img src="${cardImage}" alt="${p.name}" class="product-image" loading="lazy" decoding="async" width="400" height="300">`
       : `<div class="product-placeholder" aria-hidden="true"><span>3D</span></div>`;
 
     card.setAttribute("tabindex","0");
@@ -185,8 +200,11 @@ function renderProducts() {
         openProductModal(p.id);
       }
     });
-    grid.appendChild(card);
+    card.hidden = !visibleIds.has(p.id);
+    productCards.set(p.id, card);
+    fragment.appendChild(card);
   });
+  grid.appendChild(fragment);
 }
 
 function clampQty(value) {
@@ -213,14 +231,6 @@ function renderColorOptions(p) {
   productColorWrap.hidden = colors.length === 0;
   productColors.innerHTML = "";
   selectedProductColor = colors[0] || "";
-
-  colors.forEach(color => {
-    const src = imageForColor(p, color);
-    if (src) {
-      const preload = new Image();
-      preload.src = src;
-    }
-  });
 
   colors.forEach((color, index) => {
     const button = document.createElement("button");
@@ -286,7 +296,8 @@ productModal.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (productModal.classList.contains("open")) closeProductModal();
-  if (checkoutModal?.classList.contains("open")) closeCheckout();
+  else if (checkoutModal?.classList.contains("open")) closeCheckout();
+  else if (cartDrawer.classList.contains("open")) closeCart();
 });
 
 productModalAdd.addEventListener("click", () => {
@@ -309,7 +320,7 @@ function addToCart(id, qty = 1, color = defaultColor(id)) {
 }
 
 function saveCart() {
-  localStorage.setItem("3d-cart", JSON.stringify(cart));
+  writeStorage("3d-cart", cart);
   renderCart();
 }
 
@@ -469,7 +480,7 @@ function renderCart() {
     item.className = "cart-item";
     const cartImage = imageForColor(p, color);
     item.innerHTML = `
-      ${cartImage ? `<img class="cart-item-thumb" src="${cartImage}" alt="${escapeHtml(p.name)} בצבע ${escapeHtml(color)}">` : ""}
+      ${cartImage ? `<img class="cart-item-thumb" loading="lazy" decoding="async" width="72" height="72" src="${cartImage}" alt="${escapeHtml(p.name)} בצבע ${escapeHtml(color)}">` : ""}
       <div class="cart-item-info">
         <strong>${p.name}</strong>
         ${color ? `<span class="cart-option">צבע שנבחר: <strong>${escapeHtml(color)}</strong></span>` : ""}
@@ -569,7 +580,7 @@ customerForm?.addEventListener("submit", e => {
     notes: String(data.get("notes") || "").trim()
   };
 
-  localStorage.setItem("checkout-customer", JSON.stringify(checkoutCustomer));
+  writeStorage("checkout-customer", checkoutCustomer);
   renderPaymentSummary();
   setCheckoutStep(2);
 });
@@ -586,7 +597,7 @@ checkoutModal?.addEventListener("click", e => {
   if (e.target === checkoutModal) closeCheckout();
 });
 
-const savedCustomer = JSON.parse(localStorage.getItem("checkout-customer") || "null");
+const savedCustomer = readStorage("checkout-customer", null);
 if (savedCustomer) {
   $("#customer-name").value = savedCustomer.name || "";
   $("#customer-phone").value = savedCustomer.phone || "";
