@@ -78,6 +78,7 @@ function updateProductImage(product, color) {
   const src = imageForColor(product, color);
   if (!src) {
     productModalMedia.innerHTML = `<div class="product-image-fallback product-modal-fallback"><span>3D</span><strong>${escapeHtml(product.name)}</strong></div>`;
+    window.coneViewer?.sync(product,color);
     return;
   }
   let img = productModalMedia.querySelector("img.product-color-image");
@@ -91,6 +92,7 @@ function updateProductImage(product, color) {
   }
   img.alt = product.name + (color ? " בצבע " + color : "");
   if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  window.coneViewer?.sync(product,color);
 }
 
 function normalizeCart(raw) {
@@ -286,6 +288,7 @@ function openProductModal(id) {
 }
 
 function closeProductModal() {
+  window.coneViewer?.close();
   productModal.classList.remove("open");
   productModal.setAttribute("aria-hidden","true");
   document.body.classList.remove("no-scroll");
