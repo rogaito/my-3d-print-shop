@@ -1,6 +1,7 @@
 /* Hebrew stays the source language; translate visible storefront text, without changing cart IDs, colors or order data. */
 (() => {
   const english = {
+  "משחק":"Game", "משחק הנחות":"Discount game", "הנחת אתגר המגדל":"Tower challenge discount", "הנחת המשחק הופעלה! קוד זכייה תקף להזמנה אחת.":"Game discount applied! Coupon valid for one order.", "קופון משחק זמין בקנייה של ₪75 לפחות.":"Game coupon available on purchases of ₪75 or more.",
   "דלג למוצרים": "Skip to products",
   "15 ₪ הנחה": "₪15 off",
   "בקניית 4 מוצרים ומעלה": "When buying 4 or more products",
