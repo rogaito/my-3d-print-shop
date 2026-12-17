@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&amp;display=swap" />
-  <link rel="stylesheet" href="style.css?v=polish-20261217" />
+  <link rel="stylesheet" href="style.css?v=checkout-light-20261217" />
   <script defer src="settings.js"></script>
   <script defer src="products.js?v=original-images-20261004-4"></script>
-  <script defer src="app.js?v=polish-20261217"></script>
+  <script defer src="app.js?v=checkout-light-20261217"></script>
 </head>
 <body>
   <a class="skip-link" href="#products">דלג למוצרים</a>
@@ -234,36 +234,47 @@
 
       <section class="checkout-pane payment-page" data-checkout-step="2" hidden>
         <div class="payment-page-hero">
-          <span class="payment-page-kicker">שלב אחרון</span>
-          <h2>השלמת ההזמנה</h2>
-          <p>עברו על הסיכום, ואז צרו קשר כדי להשלים תשלום ולאשר את ההזמנה.</p>
+          <h2 id="payment-page-title">תשלום</h2>
+          <p>בדקו את פרטי ההזמנה לפני התשלום.</p>
         </div>
-
-        <div id="payment-order-summary" class="payment-order-summary"></div>
-
-        <div class="payment-total">
-          <span>סה״כ לתשלום</span>
-          <strong id="checkout-payment-total">₪0</strong>
-        </div>
-
-        <div class="payment-contact-card">
-          <span class="payment-contact-label">לתשלום ולאישור ההזמנה</span>
-          <a class="payment-phone" href="tel:0525989098">052-598-9098</a>
-          <p>צרו קשר במספר הזה, וננחה אתכם כיצד להשלים את התשלום ולאשר את ההזמנה.</p>
-          <a class="payment-call-btn" href="tel:0525989098">התקשרו עכשיו</a>
-        </div>
-
-        <div class="payment-page-actions">
-          <button class="btn primary full" id="checkout-confirm-order" type="button">שמרתי את פרטי ההזמנה</button>
-          <button class="btn ghost full" id="checkout-back" type="button">חזרה לפרטים</button>
+        <div class="payment-layout">
+          <div class="payment-box payment-order-box">
+            <h3>סיכום ההזמנה</h3>
+            <div id="payment-order-summary" class="payment-order-summary"></div>
+            <div class="payment-total">
+              <span>סה״כ לתשלום</span>
+              <strong id="checkout-payment-total">₪0</strong>
+            </div>
+          </div>
+          <div class="payment-box payment-methods">
+            <h3>אמצעי תשלום</h3>
+            <div class="payment-method-row">
+              <div class="payment-method-text">
+                <strong class="paypal-word" lang="en" dir="ltr">PayPal</strong>
+                <small>PayPal או כרטיס אשראי, בהתאם לזמינות</small>
+              </div>
+              <span class="payment-pending">בקרוב</span>
+            </div>
+            <button class="btn primary full paypal-preview-button" id="paypal-payment-button" type="button" disabled aria-describedby="paypal-unavailable">לתשלום באמצעות PayPal</button>
+            <p class="payment-unavailable" id="paypal-unavailable">תשלום מקוון עדיין לא זמין. אפשר לתאם תשלום והזמנה בטלפון.</p>
+            <div class="payment-contact-card">
+              <span class="payment-contact-label">תשלום בתיאום טלפוני</span>
+              <a class="payment-phone" href="tel:0525989098">052-598-9098</a>
+              <a class="payment-call-btn" href="tel:0525989098">התקשרו עכשיו</a>
+            </div>
+            <div class="payment-page-actions">
+              <button class="btn ghost full" id="checkout-confirm-order" type="button">הצגת סיכום ההזמנה</button>
+              <button class="btn ghost full" id="checkout-back" type="button">חזרה לפרטים</button>
+            </div>
+          </div>
         </div>
       </section>
 
       <section class="checkout-pane checkout-success" data-checkout-step="3" hidden>
         <div class="success-icon" aria-hidden="true">✓</div>
-        <span class="eyebrow">אישור הזמנה</span>
-        <h2>פרטי ההזמנה נשמרו</h2>
-        <p>פרטי ההזמנה נשמרו. להשלמת התשלום ולאישור סופי, יש ליצור קשר בטלפון <a href="tel:0525989098"><strong>052-598-9098</strong></a>.</p>
+        <span class="eyebrow">סיכום</span>
+        <h2 id="checkout-summary-title">פרטי ההזמנה</h2>
+        <p>לא בוצע תשלום ולא נשלחה הזמנה. להשלמת התשלום ולאישור סופי, יש ליצור קשר בטלפון <a href="tel:0525989098"><strong>052-598-9098</strong></a>.</p>
         <div id="success-summary" class="payment-order-summary"></div>
         <button class="btn primary full" id="success-close" type="button">סיום</button>
       </section>

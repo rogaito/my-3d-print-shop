@@ -358,6 +358,7 @@ function setCheckoutStep(step) {
     indicator.classList.toggle("active", Number(indicator.dataset.stepIndicator) <= step);
   });
   checkoutModal?.classList.toggle("payment-mode", step === 2);
+  checkoutModal?.querySelector(".checkout-card")?.setAttribute("aria-labelledby", step === 2 ? "payment-page-title" : step === 3 ? "checkout-summary-title" : "checkout-title");
   checkoutModal?.classList.toggle("success-mode", step === 3);
 }
 
@@ -365,7 +366,8 @@ function renderPaymentSummary() {
   const items = cartSnapshot();
   const shipping = deliveryFeeValue();
   paymentOrderSummary.innerHTML = items.map(item => `
-    <div class="payment-summary-line">
+    <div class="payment-summary-line payment-product-line">
+      <img class="payment-product-thumb" src="${escapeHtml(imageForColor(item.product, item.color))}" alt="" width="64" height="64" loading="lazy" decoding="async">
       <div>
         <strong>${escapeHtml(item.product.name)}</strong>
         ${item.color ? `<span>${escapeHtml(item.color)} · כמות ${item.qty}</span>` : `<span>כמות ${item.qty}</span>`}
@@ -373,14 +375,19 @@ function renderPaymentSummary() {
       <b>₪${item.product.priceValue * item.qty}</b>
     </div>
   `).join("") + `
-    <div class="payment-summary-line">
+    <div class="payment-summary-line payment-shipping-line">
       <div>
-        <strong>משלוח</strong>
-        <span>${selectedDeliveryMethod() === "משלוח" ? "משלוח לכתובת" : "איסוף עצמי"}</span>
+        <strong>${selectedDeliveryMethod() === "משלוח" ? "משלוח" : "איסוף עצמי"}</strong>
+        <span>${selectedDeliveryMethod() === "משלוח" ? "משלוח לכתובת" : "ללא דמי משלוח"}</span>
       </div>
       <b>₪${shipping}</b>
     </div>
   `;
+  paymentOrderSummary.querySelectorAll(".payment-product-thumb").forEach(img => {
+    const hideBroken = () => { img.style.visibility = "hidden"; };
+    img.addEventListener("error", hideBroken, {once:true});
+    if (img.complete && !img.naturalWidth) hideBroken();
+  });
 
   const productsTotal = cartTotalValue();
   const grandTotal = checkoutGrandTotal();
