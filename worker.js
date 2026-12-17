@@ -6,8 +6,8 @@ const token=()=>crypto.randomUUID().replace(/-/g,"");
 const cleanId=(str)=>/^[a-f0-9]{32}$/.test(str||"");
 const cleanCode=(str)=>/^[a-f0-9]{32}$/.test(str||"");
 const rewardAt=n=>n>=150?15:n>=100?10:n>=50?5:0;
-const period=n=>Math.max(1550,2800-n*10);
-const tolerance=n=>Math.max(.075,.12-n*.0003);
+const period=n=>Math.max(1100,2200-n*9);
+const tolerance=n=>Math.max(.10,.16-n*.0004);
 const baseTop=()=>({x:0,z:0,w:1,d:1});
 const makeStep=(n,now)=>({startAt:now,period:period(n),phase:crypto.getRandomValues(new Uint8Array(1))[0]%2 ? .5 : 0,axis:n%2?"z":"x",tolerance:tolerance(n),span:1.35});
 function land(top,step,delta){
@@ -75,7 +75,12 @@ export class GameState {
       if(path==="/api/game/place"){
         const r=p.run;
         if(!r||r.version!==2||r.finished||r.id!==body.runId||r.level!==body.level)return {...status(),error:"invalid"};
-        const s=r.step,at=now,delta=position(s,at);
+        const s=r.step;
+        // Validate the timestamp of the last displayed frame, not the later network response.
+        // Reject unreasonably old/future timestamps; the server still owns the geometry and score.
+        const hasTap=Number.isFinite(body.tapAt),at=hasTap?Math.round(body.tapAt):now;
+        if(hasTap&&(at<s.startAt||Math.abs(at-now)>150))return {...status(),retry:true,run:r};
+        const delta=position(s,at);
         const result=at>=s.startAt?land(r.top,s,delta):null;
         if(!result){r.finished=true;await tx.put(key,p);return {...status(),hit:false,run:r,delta};}
         r.top=result.top;r.level++;

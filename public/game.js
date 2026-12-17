@@ -3,7 +3,7 @@
   const en=document.documentElement.lang==="en";
   const testKey=location.hash.match(/^#tower-test=([a-f0-9]{48})$/)?.[1]||"",practice=!!testKey,limit=practice?20:3;
   const t=(he,eng)=>en?eng:he;
-  let run=null,attempts=limit,reward=undefined,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[],fragment=null,camY=0,camX=0,camZ=0,generation=0;
+  let run=null,attempts=limit,reward=undefined,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[],fragment=null,camY=0,camX=0,camZ=0,generation=0,renderedAt=0,renderedKey="",renderedFrame=0;
   const wording={start:t("התחל משחק","Start game"),place:t("הנח שכבה","Place layer"),again:t("נסה שוב","Try again"),wait:t("מכין את השכבה…","Preparing layer…"),fail:t("המגדל נפל!","You missed the tower!"),end:t("המגדל הושלם!","Tower completed!"),ready:t("לחצו כשהשכבה מעל המגדל","Tap when the layer is above the tower"),offline:t("לא הצלחנו להתחבר למשחק. נסו שוב.","Could not connect. Try again."),limit:t("הניסיונות להיום הסתיימו","No attempts left today")};
   function getFlag(){try{return localStorage.getItem("tower-reward")}catch{return null}}
   function setFlag(value){try{if(value)localStorage.setItem("tower-reward","1");else localStorage.removeItem("tower-reward")}catch{}}
@@ -90,7 +90,11 @@
       slab(placed[i],i+1,palette);
     }
     if(!run||!run.finished){
-      const current=run?moved(top,run.step,busy?hitX:position(run.step,Date.now()+offset+lead)):top;
+      if(run&&!busy){
+        renderedAt=Math.max(run.step.startAt,Date.now()+offset+lead);
+        renderedKey=run.id+":"+run.level;renderedFrame=performance.now();
+      }
+      const current=run?moved(top,run.step,busy?hitX:position(run.step,renderedAt)):top;
       slab(current,level+1,["#fffdf3","#e1d5b9","#b4a381"]);
     }
     if(fragment){
@@ -126,12 +130,15 @@
   }
   async function place(){
     if(!open||busy||!run||run.finished)return;
-    const gen=generation,previous=run,now=Date.now()+offset+lead;
-    hitX=position(run.step,now);busy=true;setButton();
+    const gen=generation,previous=run;
+    if(renderedKey!==run.id+":"+run.level||performance.now()-renderedFrame>180)return;
+    const tapAt=Math.round(renderedAt);
+    hitX=position(run.step,tapAt);renderedKey="";busy=true;setButton();
     try{
-      const data=await call("place",{runId:run.id,level:run.level});if(!open||gen!==generation)return;setStatus(data);
+      const data=await call("place",{runId:run.id,level:run.level,tapAt});if(!open||gen!==generation)return;setStatus(data);
       if(!data.run){run.finished=true;showFeedback(wording.offline);return;}
       run=data.run;
+      if(data.retry){showFeedback(t("החיבור התעכב – נסו להניח שוב","Connection delayed – try placing again"));return;}
       if(data.hit){
         placed.push({...run.top});
         if(!data.perfect)makeFragment(previous.top,previous.step,data.delta,run.level,false);
@@ -145,7 +152,9 @@
     finally{if(gen===generation){busy=false;if(open)setButton();}}
   }
   function press(){if(run&&!run.finished)place();else begin()}
-  action.addEventListener("click",press);canvas.addEventListener("pointerdown",e=>{e.preventDefault();if(run&&!run.finished)place();});
+  action.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();press();});
+  action.addEventListener("click",e=>{if(e.detail===0)press();});
+  canvas.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();if(run&&!run.finished)place();});
   launch.addEventListener("click",openGame);by("tower-close").addEventListener("click",closeGame);
   document.addEventListener("keydown",e=>{if(!open)return;if(e.key==="Escape"){e.preventDefault();closeGame();}else if(e.code==="Space"&&!e.repeat&&e.target!==action){e.preventDefault();press();}});
   if(practice)openGame();else if(getFlag())refresh();
