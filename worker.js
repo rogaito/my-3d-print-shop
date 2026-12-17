@@ -1,4 +1,5 @@
 const DAY = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const PRACTICE_DIGEST="fa3421f336457696c92a8b3f0147b2f350598b833958d44ea9fa83a762fda4e9";
 const MIN_ORDER = 75, LIFE = 7*24*60*60*1000;
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{"Cache-Control":"no-store",...headers}});
 const token=()=>crypto.randomUUID().replace(/-/g,"");
@@ -49,21 +50,25 @@ export class GameState {
       return redeemPage(await this.storage.get("coupon:"+code),code);
     }
     if(!cleanId(id)||!net)return json({error:"invalid"},400);
-    const key="player:"+id, nk="net:"+day+":"+net;
+    const practice=request.headers.get("X-Game-Practice")==="1",limit=practice?20:3;
+    const key=(practice?"practice:":"player:")+id, nk="net:"+day+":"+net;
     let body={};if(request.method==="POST"){try{body=await request.json();}catch{return json({error:"invalid"},400);}}
     const out=await this.storage.transaction(async tx=>{
       let p=await tx.get(key)||{day,count:0,reward:null,run:null};
       if(p.day!==day){p.day=day;p.count=0;p.run=null;}
-      let c=p.reward?await tx.get("coupon:"+p.reward):null;
+      let c=!practice&&p.reward?await tx.get("coupon:"+p.reward):null;
       if(c&&!couponView(c)){p.reward=null;c=null;}
-      const status=()=>({remaining:Math.max(0,3-p.count),reward:couponView(c),serverNow:Date.now()});
+      const status=()=>({remaining:Math.max(0,limit-p.count),limit,practice,reward:practice?(rewardAt(p.run?.level||0)?{amount:rewardAt(p.run.level),practice:true}:null):couponView(c),serverNow:Date.now()});
       if(path==="/api/game/status"){await tx.put(key,p);return status();}
       if(path==="/api/game/start"){
         if(body.version!==2)return {...status(),error:"update"};
-        if(p.count>=3||p.redeemedDay===day)return {...status(),error:"limit"};
-        const n=await tx.get(nk)||0;
-        if(n>=12)return {...status(),remaining:0,error:"limit"};
-        p.count++;await tx.put(nk,n+1);
+        if(p.count>=limit||(!practice&&p.redeemedDay===day))return {...status(),error:"limit"};
+        if(!practice){
+          const n=await tx.get(nk)||0;
+          if(n>=12)return {...status(),remaining:0,error:"limit"};
+          await tx.put(nk,n+1);
+        }
+        p.count++;
         p.run={id:token(),version:2,level:0,top:baseTop(),step:makeStep(0,now),finished:false};
         await tx.put(key,p);return {...status(),run:p.run};
       }
@@ -75,7 +80,7 @@ export class GameState {
         if(!result){r.finished=true;await tx.put(key,p);return {...status(),hit:false,run:r,delta};}
         r.top=result.top;r.level++;
         const amount=rewardAt(r.level);
-        if(amount>(c?.amount||0)&&p.redeemedDay!==day){
+        if(!practice&&amount>(c?.amount||0)&&p.redeemedDay!==day){
           if(c){c.used=true;await tx.put("coupon:"+c.code,c);}
           c={code:token(),amount,expires:now+LIFE,used:false,player:id};
           p.reward=c.code;await tx.put("coupon:"+c.code,c);
@@ -96,13 +101,21 @@ export default {async fetch(request,env){
   if(request.method!=="GET"&&request.method!=="POST")return json({error:"invalid"},405);
   if(url.pathname==="/api/game/status"&&request.method!=="GET"||["/api/game/start","/api/game/place"].includes(url.pathname)&&request.method!=="POST")return json({error:"invalid"},405);
   if(request.method==="POST"&&request.headers.get("Origin")!==url.origin)return json({error:"invalid"},403);
-  const id=cookieRead(request)||token(),headers=new Headers(request.headers);
+  const headers=new Headers(request.headers);
+  headers.delete("X-Game-Practice");
+  const provided=headers.get("X-Game-Test");headers.delete("X-Game-Test");
+  let practice=false;
+  if(provided&&url.pathname.startsWith("/api/game/")){
+    if(!/^[a-f0-9]{48}$/.test(provided)||await hash(provided)!==PRACTICE_DIGEST)return json({error:"practice-key"},403);
+    practice=true;headers.set("X-Game-Practice","1");
+  }
+  const id=practice?PRACTICE_DIGEST.slice(0,32):cookieRead(request)||token();
   headers.set("X-Game-Player",id);
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   headers.set("X-Game-Network",await hash(DAY()+":"+ip));
   const destination=env.GAME_STATE.get(env.GAME_STATE.idFromName("print-game-v1"));
   const response=await destination.fetch(new Request(request,{headers}));
   const out=new Response(response.body,response);
-  if(!cookieRead(request))out.headers.append("Set-Cookie",cookie(id));
+  if(!practice&&!cookieRead(request))out.headers.append("Set-Cookie",cookie(id));
   return out;
 }};

@@ -1,8 +1,9 @@
 (()=>{
   const by=id=>document.getElementById(id),modal=by("tower-modal"),launch=by("tower-open"),action=by("tower-action"),canvas=by("tower-canvas"),ctx=canvas.getContext("2d");
   const en=document.documentElement.lang==="en";
+  const testKey=location.hash.match(/^#tower-test=([a-f0-9]{48})$/)?.[1]||"",practice=!!testKey,limit=practice?20:3;
   const t=(he,eng)=>en?eng:he;
-  let run=null,attempts=3,reward=undefined,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[],fragment=null,camY=0,camX=0,camZ=0,generation=0;
+  let run=null,attempts=limit,reward=undefined,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[],fragment=null,camY=0,camX=0,camZ=0,generation=0;
   const wording={start:t("התחל משחק","Start game"),place:t("הנח שכבה","Place layer"),again:t("נסה שוב","Try again"),wait:t("מכין את השכבה…","Preparing layer…"),fail:t("המגדל נפל!","You missed the tower!"),end:t("המגדל הושלם!","Tower completed!"),ready:t("לחצו כשהשכבה מעל המגדל","Tap when the layer is above the tower"),offline:t("לא הצלחנו להתחבר למשחק. נסו שוב.","Could not connect. Try again."),limit:t("הניסיונות להיום הסתיימו","No attempts left today")};
   function getFlag(){try{return localStorage.getItem("tower-reward")}catch{return null}}
   function setFlag(value){try{if(value)localStorage.setItem("tower-reward","1");else localStorage.removeItem("tower-reward")}catch{}}
@@ -12,22 +13,26 @@
     by("tower-rules").textContent="3 attempts per day · ₪75 minimum purchase · no combined discounts · one-time coupon valid for a week.";
     modal.querySelectorAll(".tower-prizes span").forEach(x=>x.textContent="layers");
   }
+  if(practice){
+    by("tower-title").textContent=t("אתגר המגדל – בדיקה אישית","Tower challenge – private test");
+    by("tower-rules").textContent=t("20 ניסיונות ביום · מצב בדיקה בלבד · הפרסים להמחשה ולא ניתנים למימוש.","20 attempts per day · private test · simulated rewards cannot be redeemed.");
+  }
   function updateReward(r){
-    const next=r||null;if(reward!==undefined&&reward?.code===next?.code&&reward?.expires===next?.expires)return;
-    reward=next;setFlag(!!reward);window.setTowerReward?.(reward);
-    const el=by("tower-reward");el.hidden=!reward;el.textContent=reward?t("זכית ב־₪"+reward.amount+" הנחה! הקופון נשמר לסל.","You won ₪"+reward.amount+" off! Your coupon is saved in the cart."):"";
+    const next=r||null;if(reward!==undefined&&reward?.code===next?.code&&reward?.expires===next?.expires&&reward?.amount===next?.amount)return;
+    reward=next;if(!practice){setFlag(!!reward);window.setTowerReward?.(reward);}
+    const el=by("tower-reward");el.hidden=!reward;el.textContent=reward?(practice?t("פרס לדוגמה: ₪"+reward.amount+" הנחה (ללא קופון אמיתי)","Test reward: ₪"+reward.amount+" off (not a real coupon)"):t("זכית ב־₪"+reward.amount+" הנחה! הקופון נשמר לסל.","You won ₪"+reward.amount+" off! Your coupon is saved in the cart.")):"";
   }
   function setStatus(data){
     if(Number.isFinite(data.remaining))attempts=data.remaining;
     if(Object.hasOwn(data,"reward"))updateReward(data.reward);
-    by("tower-attempts").textContent=t("נותרו "+attempts+" / 3",""+attempts+" / 3 left");
+    by("tower-attempts").textContent=t("נותרו "+attempts+" / "+limit,attempts+" / "+limit+" left");
   }
   async function call(path,body){
     const start=Date.now();
-    const r=await fetch("/api/game/"+path,{method:body?"POST":"GET",credentials:"same-origin",cache:"no-store",...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    const r=await fetch("/api/game/"+path,{method:body?"POST":"GET",credentials:"same-origin",cache:"no-store",headers:{...(body?{"Content-Type":"application/json"}:{}),...(practice?{"X-Game-Test":testKey}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const data=await r.json(),end=Date.now();
     if(Number.isFinite(data.serverNow)){lead=Math.min(180,(end-start)/2);offset=data.serverNow-(start+end)/2;}
-    if(!r.ok&&!data.error)throw new Error("game");
+    if(!r.ok&&(!data.error||data.error==="practice-key"))throw new Error("game");
     return data;
   }
   const showFeedback=s=>by("tower-feedback").textContent=s;
@@ -143,5 +148,5 @@
   action.addEventListener("click",press);canvas.addEventListener("pointerdown",e=>{e.preventDefault();if(run&&!run.finished)place();});
   launch.addEventListener("click",openGame);by("tower-close").addEventListener("click",closeGame);
   document.addEventListener("keydown",e=>{if(!open)return;if(e.key==="Escape"){e.preventDefault();closeGame();}else if(e.code==="Space"&&!e.repeat&&e.target!==action){e.preventDefault();press();}});
-  if(getFlag())refresh();
+  if(practice)openGame();else if(getFlag())refresh();
 })();
