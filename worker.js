@@ -1,13 +1,22 @@
 const DAY = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const MAX = 22, MIN_ORDER = 75, LIFE = 7*24*60*60*1000;
+const MIN_ORDER = 75, LIFE = 7*24*60*60*1000;
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{"Cache-Control":"no-store",...headers}});
 const token=()=>crypto.randomUUID().replace(/-/g,"");
 const cleanId=(str)=>/^[a-f0-9]{32}$/.test(str||"");
 const cleanCode=(str)=>/^[a-f0-9]{32}$/.test(str||"");
-const rewardAt=n=>n>=22?15:n>=16?10:n>=10?5:0;
-const period=n=>Math.max(940,2450-n*70);
-const tolerance=n=>Math.max(.041,.135-n*.004);
-const position=(step,t)=>{const f=(((t-step.startAt)/step.period+step.phase)%1+1)%1;return (f<.5?f*4-1:3-f*4);};
+const rewardAt=n=>n>=150?15:n>=100?10:n>=50?5:0;
+const period=n=>Math.max(1550,2800-n*10);
+const tolerance=n=>Math.max(.075,.12-n*.0003);
+const baseTop=()=>({x:0,z:0,w:1,d:1});
+const makeStep=(n,now)=>({startAt:now,period:period(n),phase:crypto.getRandomValues(new Uint8Array(1))[0]%2 ? .5 : 0,axis:n%2?"z":"x",tolerance:tolerance(n),span:1.35});
+function land(top,step,delta){
+  const axis=step.axis,dim=axis==="x"?"w":"d";
+  if(Math.abs(delta)<=step.tolerance)return {top:{...top},perfect:true};
+  const overlap=top[dim]-Math.abs(delta);
+  if(overlap<.075)return null;
+  return {top:{...top,[axis]:top[axis]+delta/2,[dim]:overlap},perfect:false};
+}
+const position=(step,t)=>{const f=(((t-step.startAt)/step.period+step.phase)%1+1)%1;return (f<.5?f*4-1:3-f*4)*step.span;};
 const couponView=c=>c&&!c.used&&c.expires>Date.now()?{code:c.code,amount:c.amount,expires:c.expires}:null;
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))).map(v=>v.toString(16).padStart(2,"0")).join("");
 const cookieRead=r=>r.headers.get("Cookie")?.match(/(?:^|;\s*)print_game=([a-f0-9]{32})(?:;|$)/)?.[1];
@@ -49,30 +58,30 @@ export class GameState {
       const status=()=>({remaining:Math.max(0,3-p.count),reward:couponView(c),serverNow:Date.now()});
       if(path==="/api/game/status"){await tx.put(key,p);return status();}
       if(path==="/api/game/start"){
+        if(body.version!==2)return {...status(),error:"update"};
         if(p.count>=3||p.redeemedDay===day)return {...status(),error:"limit"};
         const n=await tx.get(nk)||0;
         if(n>=12)return {...status(),remaining:0,error:"limit"};
         p.count++;await tx.put(nk,n+1);
-        p.run={id:token(),level:0,step:{startAt:now,period:period(0),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(0)},finished:false};
+        p.run={id:token(),version:2,level:0,top:baseTop(),step:makeStep(0,now),finished:false};
         await tx.put(key,p);return {...status(),run:p.run};
       }
       if(path==="/api/game/place"){
         const r=p.run;
-        if(!r||r.finished||r.id!==body.runId||r.level!==body.level)return {...status(),error:"invalid"};
-        const s=r.step,at=now, x=position(s,at);
-        const hit=at>=s.startAt&&at<=s.startAt+20000&&Math.abs(x)<=s.tolerance;
-        if(!hit){r.finished=true;await tx.put(key,p);return {...status(),hit:false,run:r,x};}
-        r.level++;
+        if(!r||r.version!==2||r.finished||r.id!==body.runId||r.level!==body.level)return {...status(),error:"invalid"};
+        const s=r.step,at=now,delta=position(s,at);
+        const result=at>=s.startAt?land(r.top,s,delta):null;
+        if(!result){r.finished=true;await tx.put(key,p);return {...status(),hit:false,run:r,delta};}
+        r.top=result.top;r.level++;
         const amount=rewardAt(r.level);
         if(amount>(c?.amount||0)&&p.redeemedDay!==day){
           if(c){c.used=true;await tx.put("coupon:"+c.code,c);}
           c={code:token(),amount,expires:now+LIFE,used:false,player:id};
           p.reward=c.code;await tx.put("coupon:"+c.code,c);
         }
-        if(r.level>=MAX)r.finished=true;
-        else r.step={startAt:now,period:period(r.level),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(r.level)};
+        r.step=makeStep(r.level,now);
         await tx.put(key,p);
-        return {...status(),hit:true,run:r,x};
+        return {...status(),hit:true,perfect:result.perfect,run:r,delta};
       }
       return {error:"invalid"};
     });

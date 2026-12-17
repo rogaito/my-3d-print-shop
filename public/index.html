@@ -15,7 +15,7 @@
   <script defer src="products.js?v=original-images-20261004-4"></script>
   <script defer src="language.js?v=footer-language-20261217"></script>
   <script defer src="app.js?v=tower-game-20261217"></script>
-  <script defer src="game.js?v=tower-game-20261217"></script>
+  <script defer src="game.js?v=print-layers-v2"></script>
 </head>
 <body>
   <a class="skip-link" href="#products">דלג למוצרים</a>
@@ -323,11 +323,11 @@
       <header class="tower-header"><div><span class="tower-eyebrow">3D PRINT STUDIO</span><h2 id="tower-title">אתגר המגדל</h2></div><button type="button" id="tower-close" aria-label="סגור משחק">✕</button></header>
       <div class="tower-content">
         <div class="tower-intro">
-          <p id="tower-guide">בנו מגדל בתלת־ממד: עצרו כל שכבה כשהיא בדיוק במרכז. המהירות עולה ושטח הדיוק קטן. טעות אחת מסיימת את הניסיון!</p>
-          <div class="tower-prizes"><div><b>10</b><span>שכבות</span><strong>₪5</strong></div><div><b>16</b><span>שכבות</span><strong>₪10</strong></div><div><b>22</b><span>שכבות</span><strong>₪15</strong></div></div>
+          <p id="tower-guide">לחצו כדי להניח שכבות בתלת־ממד. החלק שחורג מהמגדל נחתך, והמשטח מצטמצם. דיוק מושלם שומר על הגודל. פספסתם את המגדל? המשחק נגמר!</p>
+          <div class="tower-prizes"><div><b>50</b><span>שכבות</span><strong>₪5</strong></div><div><b>100</b><span>שכבות</span><strong>₪10</strong></div><div><b>150</b><span>שכבות</span><strong>₪15</strong></div></div>
           <p class="tower-rules" id="tower-rules">3 ניסיונות ביום · קנייה מינימלית של ₪75 במוצרים · ללא כפל הנחות · קופון חד־פעמי תקף לשבוע.</p>
         </div>
-        <div class="tower-board"><div class="tower-stats"><span id="tower-score">0 / 22</span><span id="tower-attempts">—</span></div><canvas id="tower-canvas" width="360" height="360" aria-label="משטח משחק המגדל"></canvas><div class="tower-feedback" id="tower-feedback" role="status">לחצו התחלה כדי לשחק</div></div>
+        <div class="tower-board"><div class="tower-stats"><span id="tower-score">0</span><span id="tower-attempts">—</span></div><canvas id="tower-canvas" width="360" height="360" aria-label="משטח משחק המגדל"></canvas><div class="tower-feedback" id="tower-feedback" role="status">לחצו התחלה כדי לשחק</div></div>
         <button type="button" class="tower-action" id="tower-action">התחל משחק</button>
         <p id="tower-reward" class="tower-reward" hidden></p>
       </div>

@@ -2,18 +2,19 @@
   const by=id=>document.getElementById(id),modal=by("tower-modal"),launch=by("tower-open"),action=by("tower-action"),canvas=by("tower-canvas"),ctx=canvas.getContext("2d");
   const en=document.documentElement.lang==="en";
   const t=(he,eng)=>en?eng:he;
-  let run=null,attempts=3,reward=null,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[];
-  const wording={start:t("התחל משחק","Start game"),place:t("עצור שכבה","Stop layer"),again:t("נסה שוב","Try again"),wait:t("מכין את השכבה…","Preparing layer…"),fail:t("פספסת את המרכז!","You missed the center!"),end:t("המגדל הושלם!","Tower completed!"),ready:t("עצרו את השכבה במרכז","Stop the layer at the center"),offline:t("לא הצלחנו להתחבר למשחק. נסו שוב.","Could not connect. Try again."),limit:t("הניסיונות להיום הסתיימו","No attempts left today")};
+  let run=null,attempts=3,reward=undefined,offset=0,lead=0,busy=false,open=false,frame=0,lastFocus=null,hitX=0,placed=[],fragment=null,camY=0,camX=0,camZ=0,generation=0;
+  const wording={start:t("התחל משחק","Start game"),place:t("הנח שכבה","Place layer"),again:t("נסה שוב","Try again"),wait:t("מכין את השכבה…","Preparing layer…"),fail:t("המגדל נפל!","You missed the tower!"),end:t("המגדל הושלם!","Tower completed!"),ready:t("לחצו כשהשכבה מעל המגדל","Tap when the layer is above the tower"),offline:t("לא הצלחנו להתחבר למשחק. נסו שוב.","Could not connect. Try again."),limit:t("הניסיונות להיום הסתיימו","No attempts left today")};
   function getFlag(){try{return localStorage.getItem("tower-reward")}catch{return null}}
   function setFlag(value){try{if(value)localStorage.setItem("tower-reward","1");else localStorage.removeItem("tower-reward")}catch{}}
   if(en){
     by("tower-title").textContent="Tower challenge";by("tower-close").setAttribute("aria-label","Close game");canvas.setAttribute("aria-label","3D tower game board");
-    by("tower-guide").textContent="Build a 3D tower: stop each moving layer exactly at the center. Speed increases and the target gets narrower. One miss ends your attempt!";
+    by("tower-guide").textContent="Tap to place each 3D layer. Overhangs are cut away, shrinking the tower. Perfect placement keeps its size. Miss the tower and the run ends!";
     by("tower-rules").textContent="3 attempts per day · ₪75 minimum purchase · no combined discounts · one-time coupon valid for a week.";
     modal.querySelectorAll(".tower-prizes span").forEach(x=>x.textContent="layers");
   }
   function updateReward(r){
-    reward=r||null;setFlag(!!reward);window.setTowerReward?.(reward);
+    const next=r||null;if(reward!==undefined&&reward?.code===next?.code&&reward?.expires===next?.expires)return;
+    reward=next;setFlag(!!reward);window.setTowerReward?.(reward);
     const el=by("tower-reward");el.hidden=!reward;el.textContent=reward?t("זכית ב־₪"+reward.amount+" הנחה! הקופון נשמר לסל.","You won ₪"+reward.amount+" off! Your coupon is saved in the cart."):"";
   }
   function setStatus(data){
@@ -30,11 +31,11 @@
     return data;
   }
   const showFeedback=s=>by("tower-feedback").textContent=s;
-  const position=(s,now)=>{const f=(((now-s.startAt)/s.period+s.phase)%1+1)%1;return f<.5?f*4-1:3-f*4};
-  function updateScore(){by("tower-score").textContent=(run?.level||0)+" / 22"}
+  const position=(s,now)=>{const f=(((now-s.startAt)/s.period+s.phase)%1+1)%1;return (f<.5?f*4-1:3-f*4)*s.span};
+  function updateScore(){by("tower-score").textContent=(run?.level||0).toString()}
   function setButton(){
     const active=run&&!run.finished;
-    action.textContent=busy?wording.wait:active?wording.place:run?wording.again:wording.start;
+    action.textContent=active?wording.place:busy?wording.wait:run?wording.again:wording.start;
     action.disabled=busy||(!active&&attempts<=0);
   }
   function resize(){
@@ -44,30 +45,53 @@
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   }
   function path(points,color,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.75;ctx.stroke();}}
-  function cube(x,y,w,depth,h,shade){
-    const dx=depth*.65,dy=depth*.34,left=x-w/2,right=x+w/2;
-    path([[left,y],[right,y],[right+dx,y-dy],[left+dx,y-dy]],shade[0],"#a79a78");
-    path([[left,y],[right,y],[right,y+h],[left,y+h]],shade[1],"#a79a78");
-    path([[right,y],[right+dx,y-dy],[right+dx,y-dy+h],[right,y+h]],shade[2],"#a79a78");
+  const base=()=>({x:0,z:0,w:1,d:1});
+  const layerHeight=13;
+  function projection(x,z,y){return [180+(x-camX-z+camZ)*77,298+(x-camX+z-camZ)*37-y+camY]}
+  function slab(s,level,colors,fall=0,alpha=1){
+    const y=level*layerHeight-fall,x1=s.x-s.w/2,x2=s.x+s.w/2,z1=s.z-s.d/2,z2=s.z+s.d/2;
+    const a=projection(x1,z1,y),b=projection(x2,z1,y),c=projection(x2,z2,y),d=projection(x1,z2,y);
+    const down=p=>[p[0],p[1]+layerHeight];
+    ctx.globalAlpha=alpha;
+    path([b,c,down(c),down(b)],colors[2],"#a79a78");
+    path([d,c,down(c),down(d)],colors[1],"#a79a78");
+    path([a,b,c,d],colors[0],"#a79a78");
+    ctx.globalAlpha=1;
+  }
+  function moved(top,step,delta){return {...top,[step.axis]:top[step.axis]+delta};}
+  function makeFragment(top,step,delta,level,miss){
+    const axis=step.axis,dim=axis==="x"?"w":"d",pos=Math.abs(delta),sign=Math.sign(delta)||1;
+    const shape=miss?moved(top,step,delta):{...top,[axis]:top[axis]+sign*(top[dim]+pos)/2,[dim]:Math.min(pos,top[dim])};
+    fragment={shape,axis,sign,level,started:performance.now()};
   }
   function draw(){
     if(!open)return;
-    resize();const w=canvas.width,h=canvas.height;if(!w||!h)return;
-    const sx=w/360,sy=h/345;ctx.setTransform(sx,0,0,sy,0,0);ctx.clearRect(0,0,360,345);
-    const cx=169,base=309,layer=11.1,level=run?.level||0;
-    // A fixed isometric view, always entirely on screen through level 22.
-    ctx.strokeStyle="rgba(149,126,75,.22)";ctx.lineWidth=1;
-    for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(25+i*50,324);ctx.lineTo(92+i*35,277);ctx.stroke();}
-    cube(cx,base,150,51,9,["#fffdf5","#c9bc9a","#a89b7c"]);
-    for(let i=0;i<level;i++){const width=110-i*1.05;cube(cx+(placed[i]||0)*22,base-(i+1)*layer,width,47-i*.32,layer,["#f4dc98","#c2a350","#9a7837"]);}
+    resize();const w=canvas.width,h=canvas.height;if(!w||!h){frame=requestAnimationFrame(draw);return;}
+    const scale=Math.min(w/360,h/345);
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+    ctx.setTransform(scale,0,0,scale,(w-360*scale)/2,(h-345*scale)/2);
+    const level=run?.level||0,top=run?.top||base();
+    camY+=(Math.max(0,level-10)*layerHeight-camY)*.13;
+    camX+=(top.x-camX)*.12;camZ+=(top.z-camZ)*.12;
+    if(level<22){
+      ctx.strokeStyle="rgba(149,126,75,.18)";ctx.lineWidth=1;
+      for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(...projection(i/2,-1.25,-16));ctx.lineTo(...projection(i/2,1.25,-16));ctx.stroke();ctx.beginPath();ctx.moveTo(...projection(-1.25,i/2,-16));ctx.lineTo(...projection(1.25,i/2,-16));ctx.stroke();}
+      slab({x:0,z:0,w:1.22,d:1.22},-1,["#fffdf5","#d6ccb5","#b5a88b"]);
+    }
+    const first=Math.max(0,level-24);
+    if(first===0)slab(base(),0,["#f4dc98","#c2a350","#9a7837"]);
+    for(let i=first;i<placed.length;i++){
+      const palette=i%5===4?["#eed6a0","#bca05f","#94773b"]:["#f4e4b5","#c2a45e","#9f8245"];
+      slab(placed[i],i+1,palette);
+    }
     if(!run||!run.finished){
-      const y=base-(level+1)*layer,span=112;
-      ctx.setLineDash([4,4]);ctx.strokeStyle="#816f45";ctx.beginPath();ctx.moveTo(cx+13,y-26);ctx.lineTo(cx+13,y+20);ctx.stroke();ctx.setLineDash([]);
-      const target=run?.step?.tolerance||.135;
-      ctx.fillStyle="rgba(63,124,78,.30)";ctx.fillRect(cx+13-span*target,y+13,span*target*2,7);
-      ctx.fillStyle="rgba(101,88,52,.25)";ctx.fillRect(cx+13-span,y+15,2*span,2);
-      let x=0;if(run){x=busy?hitX:position(run.step,Math.max(run.step.startAt,Date.now()+offset+lead));}
-      cube(cx+x*span,y,110-level*1.05,47-level*.32,layer,["#faf8ed","#d9ceb1","#b2a17c"]);
+      const current=run?moved(top,run.step,busy?hitX:position(run.step,Date.now()+offset+lead)):top;
+      slab(current,level+1,["#fffdf3","#e1d5b9","#b4a381"]);
+    }
+    if(fragment){
+      const elapsed=(performance.now()-fragment.started)/1000;
+      if(elapsed<.7){const shape={...fragment.shape,[fragment.axis]:fragment.shape[fragment.axis]+fragment.sign*elapsed*.35};slab(shape,fragment.level,["#e8d9b4","#bfa875","#a48d5c"],elapsed*elapsed*410,Math.max(0,1-elapsed/ .7));}
+      else fragment=null;
     }
     ctx.setTransform(1,0,0,1,0,0);
     frame=requestAnimationFrame(draw);
@@ -77,38 +101,43 @@
     catch{showFeedback(wording.offline);return false;}
   }
   async function openGame(){
-    if(open)return;open=true;lastFocus=document.activeElement;modal.hidden=false;document.body.classList.add("no-scroll");
-    run=null;placed=[];busy=true;updateScore();setButton();showFeedback(wording.wait);by("tower-close").focus({preventScroll:true});
+    if(open)return;const gen=++generation;open=true;lastFocus=document.activeElement;modal.hidden=false;document.body.classList.add("no-scroll");
+    run=null;placed=[];fragment=null;camX=camY=camZ=0;busy=true;updateScore();setButton();showFeedback(wording.wait);by("tower-close").focus({preventScroll:true});
     cancelAnimationFrame(frame);draw();const ok=await refresh();
-    if(!open)return;busy=false;setButton();if(ok&&attempts)showFeedback(t("לחצו התחלה כדי לשחק","Press start to play"));
+    if(!open||gen!==generation)return;busy=false;setButton();if(ok&&attempts)showFeedback(t("לחצו התחלה כדי לשחק","Press start to play"));
   }
   function closeGame(){
-    if(!open)return;open=false;modal.hidden=true;document.body.classList.remove("no-scroll");cancelAnimationFrame(frame);lastFocus?.focus({preventScroll:true});
+    if(!open)return;generation++;open=false;modal.hidden=true;document.body.classList.remove("no-scroll");cancelAnimationFrame(frame);lastFocus?.focus({preventScroll:true});
   }
   async function begin(){
-    if(busy||!open||attempts<=0)return;busy=true;setButton();showFeedback(wording.wait);
+    if(busy||!open||attempts<=0)return;const gen=generation;busy=true;setButton();showFeedback(wording.wait);
     try{
-      const data=await call("start",{});setStatus(data);
-      if(!open)return;
-      if(data.run){run=data.run;placed=[];hitX=0;showFeedback(wording.ready);}
+      const data=await call("start",{version:2});if(!open||gen!==generation)return;setStatus(data);
+      if(data.run){run=data.run;placed=[];fragment=null;camX=camY=camZ=0;hitX=0;showFeedback(wording.ready);}
       else showFeedback(data.error==="limit"?wording.limit:wording.offline);
       updateScore();
-    }catch{showFeedback(wording.offline);}
-    finally{busy=false;if(open)setButton();}
+    }catch{if(gen===generation)showFeedback(wording.offline);}
+    finally{if(gen===generation){busy=false;if(open)setButton();}}
   }
   async function place(){
     if(!open||busy||!run||run.finished)return;
-    const now=Date.now()+offset+lead;if(now<run.step.startAt)return;
+    const gen=generation,previous=run,now=Date.now()+offset+lead;
     hitX=position(run.step,now);busy=true;setButton();
     try{
-      const data=await call("place",{runId:run.id,level:run.level});setStatus(data);
-      if(!open)return;
+      const data=await call("place",{runId:run.id,level:run.level});if(!open||gen!==generation)return;setStatus(data);
       if(!data.run){run.finished=true;showFeedback(wording.offline);return;}
       run=data.run;
-      if(data.hit)placed.push(data.x||0);
-      updateScore();showFeedback(run.finished?(data.hit?wording.end:wording.fail):t("מעולה! השכבה הבאה מהירה יותר","Great! Next layer is faster"));
-    }catch{if(run)run.finished=true;showFeedback(wording.offline);}
-    finally{busy=false;if(open)setButton();}
+      if(data.hit){
+        placed.push({...run.top});
+        if(!data.perfect)makeFragment(previous.top,previous.step,data.delta,run.level,false);
+        showFeedback(data.perfect?t("מדויק!","Perfect!"):t("השכבה הצטמצמה","Layer trimmed"));
+      }else{
+        makeFragment(previous.top,previous.step,data.delta,previous.level+1,true);
+        showFeedback(wording.fail);
+      }
+      updateScore();
+    }catch{if(gen===generation&&run){run.finished=true;showFeedback(wording.offline);}}
+    finally{if(gen===generation){busy=false;if(open)setButton();}}
   }
   function press(){if(run&&!run.finished)place();else begin()}
   action.addEventListener("click",press);canvas.addEventListener("pointerdown",e=>{e.preventDefault();if(run&&!run.finished)place();});
