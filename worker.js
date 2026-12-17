@@ -53,7 +53,7 @@ export class GameState {
         const n=await tx.get(nk)||0;
         if(n>=12)return {...status(),remaining:0,error:"limit"};
         p.count++;await tx.put(nk,n+1);
-        p.run={id:token(),level:0,step:{startAt:now+850,period:period(0),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(0)},finished:false};
+        p.run={id:token(),level:0,step:{startAt:now,period:period(0),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(0)},finished:false};
         await tx.put(key,p);return {...status(),run:p.run};
       }
       if(path==="/api/game/place"){
@@ -70,7 +70,7 @@ export class GameState {
           p.reward=c.code;await tx.put("coupon:"+c.code,c);
         }
         if(r.level>=MAX)r.finished=true;
-        else r.step={startAt:now+850,period:period(r.level),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(r.level)};
+        else r.step={startAt:now,period:period(r.level),phase:crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,tolerance:tolerance(r.level)};
         await tx.put(key,p);
         return {...status(),hit:true,run:r,x};
       }
