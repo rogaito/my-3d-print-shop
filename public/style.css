@@ -1831,3 +1831,24 @@ body{
 .print-process-credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .print-process-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#17191d;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 @media(max-width:740px){.print-process-inner{grid-template-columns:1fr;gap:16px}.print-process-video{border-radius:16px}.print-process-copy .print-process-credit{margin-top:8px}}
+
+/* Store footer — current silver, cream and gold palette. */
+.shop-footer{scroll-margin-top:128px;padding:clamp(30px,5vw,58px) 0 8px}
+.shop-footer-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:clamp(20px,4vw,54px);align-items:start}
+.shop-footer h2{font-size:1.13rem;color:var(--text);margin:0 0 12px;font-weight:800}
+.shop-footer h3{font-size:.98rem;color:var(--text);margin:18px 0 3px}
+.shop-footer p{color:var(--muted);margin:0 0 8px;line-height:1.65;font-size:.94rem}
+.shop-footer-about p:first-of-type{font-weight:800;color:var(--text);font-size:1.05rem}
+.shop-footer-links,.shop-footer-contact{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:4px}
+.shop-footer a{font-size:.94rem;color:var(--text);text-decoration:none;padding:7px 0;line-height:1.35}
+.shop-footer a:hover,.shop-footer a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.shop-footer-delivery{scroll-margin-top:138px}
+.shop-footer-language{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:20px 0 14px;margin-top:24px}
+.footer-language-label{font-weight:800}
+.footer-language-options{display:flex;gap:8px;flex-wrap:wrap}
+.shop-footer .footer-language-options a{display:grid;place-items:center;border:1px solid #c3c7cc;border-radius:12px;background:#fff;min-height:44px;padding:8px 18px;font-weight:700}
+.shop-footer .footer-language-options a[aria-current="true"]{background:linear-gradient(135deg,#f2e4b9,#fff);border-color:#b99a50}
+.shop-footer .footer{border-top:1px solid var(--line);padding:16px 0 22px;align-items:center;flex-wrap:wrap;gap:10px;font-size:.88rem}
+.faq-section{padding-bottom:clamp(38px,6vw,76px)!important}
+html[lang="en"] .payment-page-hero,html[lang="en"] .paypal-word,html[lang="en"] .payment-contact-card{text-align:left!important;direction:ltr!important}
+@media(max-width:740px){.shop-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.shop-footer-about{grid-column:1/-1}.shop-footer{padding-top:30px}.shop-footer-language{margin-top:18px}.shop-footer h2{font-size:1.05rem}.shop-footer .footer{padding-bottom:20px}.shop-footer a{overflow-wrap:anywhere}}

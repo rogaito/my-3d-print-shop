@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&amp;display=swap" />
-  <link rel="stylesheet" href="style.css?v=printing-video-20261217" />
+  <link rel="stylesheet" href="style.css?v=footer-language-20261217" />
   <script defer src="settings.js"></script>
   <script defer src="products.js?v=original-images-20261004-4"></script>
-  <script defer src="app.js?v=color-stable-20261217"></script>
+  <script defer src="language.js?v=footer-language-20261217"></script>
+  <script defer src="app.js?v=footer-language-20261217"></script>
 </head>
 <body>
   <a class="skip-link" href="#products">דלג למוצרים</a>
@@ -114,7 +115,7 @@
           </details>
           <details class="faq-item">
             <summary>אילו צבעים זמינים?</summary>
-            <p>בכל המוצרים אפשר לבחור בין שחור, לבן, ורוד וכחול לפני ההוספה לסל.</p>
+            <p>הצבעים הזמינים משתנים ממוצר למוצר. אפשר לראות אותם בחלון המוצר לפני ההוספה לסל.</p>
           </details>
           <details class="faq-item">
             <summary>אפשר להזמין כמה מוצרים יחד?</summary>
@@ -314,7 +315,38 @@
     <button class="mobile-nav-btn" id="mobile-cart"><span class="mobile-nav-icon">🛒</span><span>סל קניות <b id="mobile-cart-count">0</b></span></button>
   </nav>
 
-  <footer>
+  <footer class="shop-footer" id="site-footer" aria-label="מידע על החנות">
+    <div class="container shop-footer-grid">
+      <section class="shop-footer-about" id="about-us" aria-labelledby="footer-about-title">
+        <h2 id="footer-about-title">אודות</h2>
+        <p>3D Print Studio</p>
+        <p>חנות למוצרי תלת־ממד בעיצוב ייחודי לבית, למתנות וליום־יום. תוכלו לבחור את המוצרים והצבעים שמתאימים לכם ולהזמין בקלות.</p>
+      </section>
+      <nav class="shop-footer-links" aria-label="קישורים שימושיים">
+        <h2>קישורים שימושיים</h2>
+        <a href="#products">כל המוצרים</a>
+        <a href="#how-it-works">איך עובדת הדפסה בתלת־ממד?</a>
+        <a href="#faq">שאלות ותשובות</a>
+        <a href="#delivery-info">משלוחים ואיסוף עצמי</a>
+      </nav>
+      <section class="shop-footer-contact" aria-labelledby="footer-contact-title">
+        <h2 id="footer-contact-title">יצירת קשר</h2>
+        <p>לשאלות בנוגע למוצרים ולהזמנות:</p>
+        <a href="https://wa.me/972525989098" target="_blank" rel="noopener noreferrer">שלחו הודעה ב־WhatsApp</a>
+        <a href="tel:0525989098">התקשרו אלינו</a>
+        <div class="shop-footer-delivery" id="delivery-info">
+          <h3>משלוחים ואיסוף עצמי</h3>
+          <p>משלוח: ₪30. איסוף עצמי ללא תשלום.</p>
+        </div>
+      </section>
+    </div>
+    <div class="container shop-footer-language">
+      <span class="footer-language-label">שפת האתר</span>
+      <nav class="footer-language-options" aria-label="בחירת שפה">
+        <a href="?lang=he#site-footer" lang="he" hreflang="he" data-site-language="he" aria-current="true">עברית</a>
+        <a href="?lang=en#site-footer" lang="en" hreflang="en" data-site-language="en">English</a>
+      </nav>
+    </div>
     <div class="container footer">
       <span id="footer-brand">3D Print Studio</span>
       <span>© <span id="year"></span></span>

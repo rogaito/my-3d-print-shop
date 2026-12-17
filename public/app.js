@@ -162,7 +162,7 @@ categories.forEach(cat => {
 });
 document.querySelector(".chip")?.classList.add("active");
 
-const searchableProducts = new Map(PRODUCTS.map(p => [p.id, `${p.name} ${p.description} ${p.category} ${(p.colors || []).join(" ")}`.toLowerCase()]));
+const searchableProducts = new Map(PRODUCTS.map(p => [p.id, `${p.name} ${p.description} ${p.category} ${(p.colors || []).join(" ")} ${[p.name,p.description,p.category,...(p.colors||[])].map(v=>window.shopTranslate?.(v)||v).join(" ")}`.toLowerCase()]));
 const productCards = new Map();
 function productMatches(p, term) {
   const byCat = selectedCategory === "הכל" || p.category === selectedCategory;
@@ -445,8 +445,8 @@ function renderSuccessSummary() {
     <div class="payment-summary-line">
       <div>
         <strong>פרטי לקוח</strong>
-        <span>${escapeHtml(customer.name || "")} · ${escapeHtml(customer.phone || "")}</span>
-        <span>${escapeHtml(customer.city || "")}${customer.address ? " · " + escapeHtml(customer.address) : ""}</span>
+        <span data-no-translate>${escapeHtml(customer.name || "")} · ${escapeHtml(customer.phone || "")}</span>
+        <span data-no-translate>${escapeHtml(customer.city || "")}${customer.address ? " · " + escapeHtml(customer.address) : ""}</span>
       </div>
     </div>
     ${items.map(item => `
