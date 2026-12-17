@@ -1791,3 +1791,33 @@ body{
 .cart-promo[hidden],.cart-discount-row[hidden],.checkout-discount-mini[hidden]{display:none!important}
 .checkout-discount-mini strong,.payment-discount-line b{color:#725a2b!important}
 @media(max-width:620px){.shop-promotion{padding:8px 10px;gap:3px 8px}.shop-promotion strong{font-size:.92rem}.shop-promotion span{font-size:.85rem}}
+
+/* Keep product color changes from shifting the modal or its scroll position. */
+.product-modal-card{overflow-anchor:none;scroll-behavior:auto!important}
+.product-modal .product-modal-media{
+  height:clamp(240px,58vh,560px)!important;
+  min-height:0!important;
+  min-width:0!important;
+  grid-template: minmax(0,1fr) / minmax(0,1fr)!important;
+  align-self:start;
+}
+.product-modal .product-modal-media img,
+.product-modal .product-modal-media .product-color-image{
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  aspect-ratio:auto!important;
+  object-fit:scale-down!important;
+}
+.product-modal .product-modal-fallback{
+  width:100%;height:100%;min-height:0!important;max-height:100%;
+}
+.product-modal .color-choice{touch-action:manipulation}
+@media(max-width:850px){
+  .product-modal .product-modal-media{
+    height:clamp(180px,46vh,420px)!important;
+    height:clamp(180px,46dvh,420px)!important;
+  }
+}

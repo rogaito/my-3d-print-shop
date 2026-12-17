@@ -76,10 +76,21 @@ function installProductImageFallback(img, product) {
 
 function updateProductImage(product, color) {
   const src = imageForColor(product, color);
-  productModalMedia.innerHTML = src
-    ? `<img src="${src}" alt="${product.name}${color ? " בצבע " + color : ""}" class="product-color-image" decoding="async">`
-    : `<div class="product-image-fallback product-modal-fallback"><span>3D</span><strong>${escapeHtml(product.name)}</strong></div>`;
-  installProductImageFallback(productModalMedia.querySelector("img"), product);
+  if (!src) {
+    productModalMedia.innerHTML = `<div class="product-image-fallback product-modal-fallback"><span>3D</span><strong>${escapeHtml(product.name)}</strong></div>`;
+    return;
+  }
+  let img = productModalMedia.querySelector("img.product-color-image");
+  if (!img || img.dataset.productId !== product.id) {
+    img = document.createElement("img");
+    img.className = "product-color-image";
+    img.decoding = "async";
+    img.dataset.productId = product.id;
+    installProductImageFallback(img, product);
+    productModalMedia.replaceChildren(img);
+  }
+  img.alt = product.name + (color ? " בצבע " + color : "");
+  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
 }
 
 function normalizeCart(raw) {
@@ -241,6 +252,8 @@ function renderColorOptions(p) {
     button.innerHTML = `<span class="color-dot" aria-hidden="true"></span><span>${color}</span>`;
     button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
     button.addEventListener("click", () => {
+      const card = productModal.querySelector(".product-modal-card");
+      const scrollTop = card?.scrollTop;
       selectedProductColor = color;
       updateProductImage(p, color);
       productColors.querySelectorAll(".color-choice").forEach(x => {
@@ -248,6 +261,7 @@ function renderColorOptions(p) {
         x.classList.toggle("active", active);
         x.setAttribute("aria-pressed", active ? "true" : "false");
       });
+      if (card && card.scrollTop !== scrollTop) card.scrollTop = scrollTop;
     });
     productColors.appendChild(button);
   });
