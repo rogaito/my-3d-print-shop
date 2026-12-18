@@ -4,6 +4,7 @@
 const PRODUCTS = [
   {
     id: "home-tray-set",
+    gallery: ["images/gallery/home-tray-set-1.webp", "images/gallery/home-tray-set-2.webp", "images/gallery/home-tray-set-3.webp"],
     name: "סט מגש בעיצוב לבית",
     category: "דקורציה",
     description: "סט דקורטיבי לבית הכולל מגש ופריטי עיצוב במראה מודרני.",
@@ -14,6 +15,7 @@ const PRODUCTS = [
   },
   {
     id: "ribbed-planter",
+    gallery: ["images/gallery/ribbed-planter-1.webp", "images/gallery/ribbed-planter-2.webp", "images/gallery/ribbed-planter-3.webp"],
     name: "עציץ מעוצב",
     category: "דקורציה",
     description: "עציץ מודפס בתלת־ממד עם טקסטורה אנכית בעיצוב נקי לבית.",
@@ -24,6 +26,7 @@ const PRODUCTS = [
   },
   {
     id: "spiral-cone",
+    gallery: ["images/gallery/spiral-cone-1.webp", "images/gallery/spiral-cone-2.webp", "images/gallery/spiral-cone-3.webp"],
     name: "קונוס ספירלה",
     category: "דקורציה",
     description: "קונוס ספירלה מודפס בתלת־ממד בעיצוב דקורטיבי.",
@@ -39,6 +42,7 @@ const PRODUCTS = [
   },
   {
     id: "cool-desk-animal",
+    gallery: ["images/gallery/cool-desk-animal-1.webp", "images/gallery/cool-desk-animal-2.webp", "images/gallery/cool-desk-animal-3.webp"],
     name: "חיית שולחן מגניבה",
     category: "דקורציה",
     description: "חיית שולחן דקורטיבית מודפסת בתלת־ממד.",
@@ -49,6 +53,7 @@ const PRODUCTS = [
   },
   {
     id: "boys-surprise-egg",
+    gallery: ["images/gallery/boys-surprise-egg-1.webp", "images/gallery/boys-surprise-egg-2.webp", "images/gallery/boys-surprise-egg-3.webp"],
     name: "ביצת הפתעה עם משחק מגניב בתוכה",
     category: "ילדים",
     description: "ביצת הפתעה מודפסת בתלת־ממד עם משחק מגניב בתוכה, כיפית לפתיחה ולמשחק.",

@@ -75,23 +75,87 @@ function installProductImageFallback(img, product) {
   if (img.complete && img.getAttribute("src") && !img.naturalWidth) onError();
 }
 
+let galleryIndex = 0;
+let galleryItems = [];
+let galleryProduct = null;
+let galleryColor = "";
+let galleryTouch = null;
+
+function showGalleryImage(index) {
+  if (!galleryItems.length) return;
+  galleryIndex = (index + galleryItems.length) % galleryItems.length;
+  const item = galleryItems[galleryIndex];
+  const img = productModalMedia.querySelector("img.product-color-image");
+  const english = document.documentElement.lang === "en";
+  img.alt = galleryProduct.name + (galleryColor && !galleryIndex ? " - " + galleryColor : "") + (galleryIndex ? (english ? " – AI illustration" : " – תמונת המחשה") : "");
+  img.src = item;
+  const caption = productModalMedia.querySelector(".gallery-caption");
+  caption.hidden = galleryIndex === 0;
+  caption.textContent = english ? "AI-generated illustration" + (galleryProduct.colors.length ? " · white example" : "") : "תמונת המחשה שנוצרה ב-AI" + (galleryProduct.colors.length ? " · דוגמה בלבן" : "");
+  const dots = productModalMedia.querySelectorAll(".gallery-dot");
+  dots.forEach((dot,i) => { dot.classList.toggle("active", i === galleryIndex); dot.setAttribute("aria-current",i === galleryIndex ? "true":"false"); });
+  productModalMedia.querySelector(".gallery-counter").textContent = (galleryIndex + 1) + " / " + galleryItems.length;
+}
+
 function updateProductImage(product, color) {
   const src = imageForColor(product, color);
   if (!src) {
     productModalMedia.innerHTML = `<div class="product-image-fallback product-modal-fallback"><span>3D</span><strong>${escapeHtml(product.name)}</strong></div>`;
     return;
   }
-  let img = productModalMedia.querySelector("img.product-color-image");
-  if (!img || img.dataset.productId !== product.id) {
-    img = document.createElement("img");
-    img.className = "product-color-image";
-    img.decoding = "async";
-    img.dataset.productId = product.id;
-    installProductImageFallback(img, product);
-    productModalMedia.replaceChildren(img);
+  galleryProduct = product;
+  galleryColor = color;
+  galleryItems = [src, ...(product.gallery || [])];
+  galleryIndex = 0;
+  const english = document.documentElement.lang === "en";
+  const gallery = document.createElement("div");
+  gallery.className = "product-gallery";
+  gallery.setAttribute("data-no-translate","");
+  const stage = document.createElement("div");
+  stage.className = "gallery-stage";
+  const img = document.createElement("img");
+  img.className = "product-color-image";
+  img.decoding = "async";
+  img.draggable = false;
+  img.addEventListener("error", () => {
+    if (galleryIndex !== 0) showGalleryImage(0);
+    else if (img.getAttribute("src") !== product.image) img.src = product.image;
+  });
+  stage.appendChild(img);
+  const controls = document.createElement("div");
+  controls.className = "gallery-controls";
+  const dots = document.createElement("div");
+  dots.className = "gallery-dots";
+  galleryItems.forEach((_,i) => {
+    const dot = document.createElement("button");
+    dot.className = "gallery-dot";
+    dot.type = "button";
+    dot.setAttribute("aria-label",(english ? "Image " : "תמונה ") + (i+1));
+    dot.addEventListener("click", () => showGalleryImage(i));
+    dots.appendChild(dot);
+  });
+  for (const [delta,cls,symbol,label] of [[-1,"gallery-prev","›",english?"Previous image":"תמונה קודמת"],[1,"gallery-next","‹",english?"Next image":"תמונה הבאה"]]) {
+    const control = document.createElement("button");
+    control.className = "gallery-arrow " + cls;
+    control.type = "button";
+    control.textContent = symbol;
+    control.setAttribute("aria-label",label);
+    control.addEventListener("click", () => showGalleryImage(galleryIndex + delta));
+    stage.appendChild(control);
   }
-  img.alt = product.name + (color ? " בצבע " + color : "");
-  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  const counter = document.createElement("span");
+  counter.className = "gallery-counter";
+  const caption = document.createElement("span");
+  caption.className = "gallery-caption";
+  caption.setAttribute("aria-live","polite");
+  controls.append(counter,dots,caption);
+  gallery.append(stage,controls);
+  productModalMedia.replaceChildren(gallery);
+  stage.addEventListener("touchstart",e => { const t=e.changedTouches[0]; galleryTouch={x:t.clientX,y:t.clientY}; },{passive:true});
+  stage.addEventListener("touchend",e => {if(!galleryTouch)return; const t=e.changedTouches[0]; const dx=t.clientX-galleryTouch.x,dy=t.clientY-galleryTouch.y;galleryTouch=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)showGalleryImage(galleryIndex+(dx>0?-1:1));},{passive:true});
+  stage.addEventListener("touchcancel",()=>{galleryTouch=null;},{passive:true});
+  gallery.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();showGalleryImage(galleryIndex+(e.key==="ArrowLeft"?1:-1));}});
+  showGalleryImage(0);
 }
 
 function normalizeCart(raw) {
