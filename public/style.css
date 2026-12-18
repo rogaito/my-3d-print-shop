@@ -1882,3 +1882,5 @@ html[lang="en"] .product-modal .product-modal-heading h2{direction:ltr;text-alig
 .product-modal .gallery-caption{grid-column:1/-1;grid-row:2;text-align:center;line-height:1.2;}
 .product-modal .gallery-caption[hidden]{visibility:hidden;display:block!important;}
 @media(max-width:620px){.product-modal .gallery-arrow{width:34px;height:34px;font-size:25px}.product-modal .product-gallery{grid-template-rows:minmax(0,1fr) 48px;}.product-modal .gallery-controls{grid-template-rows:22px 22px;}}
+
+.product-modal .gallery-arrow{direction:ltr;unicode-bidi:isolate;}
