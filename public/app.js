@@ -112,16 +112,53 @@ const trayCandleWax = {
   "home-tray-set-2": [39.2,60.6,6.7,2.5,39.4,57.4],
   "home-tray-set-3": [38,64,9.3,2.9,39,60]
 };
-const galleryPalette = {
-  "שחור":[48,48,49], "ורוד כהה":[167,72,105], "שמנת":[224,207,171],
-  "זית":[113,122,72], "צהוב":[239,191,42]
+// Color samples measured from the actual catalog photographs at six luminance percentiles.
+// Separate values per product account for the different real materials and finishes.
+const galleryReferencePalettes = {
+  "home-tray-set": {
+    "שחור":[[9,9,5],[20,19,15],[32,31,27],[45,45,43],[76,75,72],[91,90,88]],
+    "לבן":[[173,170,165],[188,184,179],[201,198,194],[223,223,222],[239,239,240],[243,243,245]],
+    "ורוד כהה":[[112,52,48],[126,65,61],[144,83,80],[189,129,128],[217,161,159],[227,174,172]],
+    "שמנת":[[159,127,90],[178,147,112],[195,169,138],[226,208,187],[245,231,213],[250,236,220]],
+    "זית":[[53,51,23],[66,63,34],[82,79,49],[121,119,83],[137,134,95],[146,143,109]]
+  },
+  "ribbed-planter": {
+    "שחור":[[7,7,7],[10,10,10],[25,24,25],[36,35,36],[52,51,51],[59,58,58]],
+    "לבן":[[185,179,172],[197,191,185],[215,210,206],[236,231,230],[245,241,239],[246,242,241]],
+    "ורוד כהה":[[115,54,54],[123,60,61],[153,83,84],[180,106,109],[203,131,134],[212,142,145]],
+    "שמנת":[[177,154,123],[185,163,133],[211,191,165],[228,211,189],[237,221,202],[243,227,209]],
+    "זית":[[50,52,25],[57,60,30],[87,89,51],[117,118,75],[136,138,93],[144,145,101]]
+  },
+  "spiral-cone": {
+    "שחור":[[1,3,8],[2,3,8],[5,9,18],[26,33,44],[54,66,79],[74,89,105]],
+    "לבן":[[135,126,109],[158,151,137],[181,181,175],[203,211,214],[220,230,234],[231,240,244]],
+    "צהוב":[[210,159,12],[219,174,18],[218,192,45],[222,209,83],[236,228,101],[243,235,108]],
+    "קשת":[[3,2,3],[3,3,4],[49,38,48],[104,78,125],[150,110,159],[176,130,176]],
+    "קשת-ימין":[[2,3,7],[3,5,11],[28,37,26],[104,111,64],[122,136,97],[120,154,131]]
+  }
 };
+const galleryPercentiles = [.05,.20,.50,.80,.95,.99];
+function galleryToneTable(hist,palette) {
+  const total=hist.reduce((sum,v)=>sum+v,0);
+  const table=[];let count=0;
+  for(let l=0;l<256;l++){
+    const q=total?(count+hist[l]/2)/total:l/255;
+    count+=hist[l];
+    let j=0;
+    while(j<galleryPercentiles.length-2 && q>galleryPercentiles[j+1])j++;
+    const t=Math.max(-.33,Math.min(1.25,(q-galleryPercentiles[j])/(galleryPercentiles[j+1]-galleryPercentiles[j])));
+    table.push(palette[j].map((v,k)=>Math.max(0,Math.min(255,Math.round(v+(palette[j+1][k]-v)*t)))));
+  }
+  return table;
+}
 const galleryColorCache = new Map();
 function renderGalleryColor(src,color) {
   const key = src + "|" + color;
   const name = src.split("/").pop().split(".")[0];
   const paths = galleryColorPaths[name];
-  if (!paths || (!galleryPalette[color] && color!=="קשת")) return Promise.resolve(src);
+  const productId=name.replace(/-\d+$/,"");
+  const reference=galleryReferencePalettes[productId];
+  if (!paths || !reference?.[color]) return Promise.resolve(src);
   if (galleryColorCache.has(key)) return galleryColorCache.get(key);
   const result = new Promise((resolve,reject) => {
     const im = new Image();
@@ -155,6 +192,10 @@ function renderGalleryColor(src,color) {
         const d=original.data;
         const planter=name.startsWith("ribbed"),cone=name.startsWith("spiral");
         const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+        const weights=new Uint8Array(w*h);
+        const hist=[new Uint32Array(256),new Uint32Array(256)];
+        const split=color==="קשת";
+        const group=p=>split && p%w>=w*.51 ? 1 : 0;
         for(let i=0;i<d.length;i+=4){
           if(!extended[i+3])continue;
           const r=d[i],g=d[i+1],b=d[i+2],lum=.2126*r+.7152*g+.0722*b;
@@ -168,19 +209,16 @@ function renderGalleryColor(src,color) {
           if(planter)alpha*=1-smooth(2,14,g-r);
           if(planter)alpha*=smooth(45,90,lum);
           if(alpha<.02)continue;
-          let rgb=galleryPalette[color];
-          if(color==="קשת"){
-            const y=Math.floor(i/4/w)/h;
-            const stops=[[231,95,113],[238,185,65],[103,178,130],[86,156,205],[155,105,194]];
-            const p=Math.max(0,Math.min(3.999,(y-.05)*5));const j=Math.floor(p),t=p-j;
-            rgb=stops[j].map((v,k)=>v+(stops[j+1][k]-v)*t);
-          }
-          const shade=Math.max(.15,Math.min(1.10,lum/232));
-          const highlight=Math.max(0,lum-205);
-          for(let c=0;c<3;c++){
-            const target=Math.min(255,rgb[c]*Math.pow(shade,1.55)+highlight*(color==="שחור"?.65:.25));
-            d[i+c]=Math.round(d[i+c]*(1-alpha)+target*alpha);
-          }
+          const p=i/4;weights[p]=Math.round(alpha*255);
+          if(alpha>=.8)hist[group(p)][Math.round(lum)]++;
+        }
+        const tables=[galleryToneTable(hist[0],reference[color]),split?galleryToneTable(hist[1],reference["קשת-ימין"]):null];
+        for(let p=0;p<weights.length;p++){
+          if(!weights[p])continue;
+          const i=p*4,alpha=weights[p]/255;
+          const lum=Math.round(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);
+          const rgb=tables[group(p)][lum];
+          for(let c=0;c<3;c++)d[i+c]=Math.round(d[i+c]*(1-alpha)+rgb[c]*alpha);
         }
         ctx.putImageData(original,0,0);
         resolve(canvas.toDataURL("image/webp",.88));
@@ -207,10 +245,10 @@ function showGalleryImage(index) {
   const item = galleryItems[galleryIndex];
   const img = productModalMedia.querySelector("img.product-color-image");
   const english = document.documentElement.lang === "en";
-  img.alt = galleryProduct.name + (galleryColor ? " - " + galleryColor : "") + (galleryIndex ? (english ? " – AI illustration" : " – תמונת המחשה") : "");
+  img.alt = galleryProduct.name + (galleryColor ? " - " + galleryColor : "") + (galleryIndex ? (english ? " – illustrative image" : " – תמונה להמחשה") : "");
   const request = ++galleryRenderId;
   const selectedColor = galleryColor;
-  const needsTint = galleryIndex > 0 && selectedColor && selectedColor !== "לבן";
+  const needsTint = galleryIndex > 0 && selectedColor;
   img.style.visibility = "";
   if (needsTint) {
     img.style.visibility = "hidden";
@@ -230,7 +268,7 @@ function showGalleryImage(index) {
   }
   const caption = productModalMedia.querySelector(".gallery-caption");
   caption.hidden = galleryIndex === 0;
-  caption.textContent = english ? "AI-generated illustration" + (galleryColor ? " · simulated color" : "") : "תמונת המחשה שנוצרה ב-AI" + (galleryColor ? " · הדמיית צבע" : "");
+  caption.textContent = english ? "Illustrative image" : "תמונה להמחשה";
   const dots = productModalMedia.querySelectorAll(".gallery-dot");
   dots.forEach((dot,i) => { dot.classList.toggle("active", i === galleryIndex); dot.setAttribute("aria-current",i === galleryIndex ? "true":"false"); });
   productModalMedia.querySelector(".gallery-counter").textContent = (galleryIndex + 1) + " / " + galleryItems.length;
