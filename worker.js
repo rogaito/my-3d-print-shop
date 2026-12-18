@@ -101,6 +101,7 @@ export class GameState {
 }
 export default {async fetch(request,env){
   const url=new URL(request.url);
+  if(url.pathname.startsWith("/api/game/"))return json({error:"game-closed"},410);
   if(!url.pathname.startsWith("/api/game/")&&url.pathname!=="/game/redeem")return env.ASSETS.fetch(request);
   if(url.pathname.startsWith("/api/game/")&&!["/api/game/status","/api/game/start","/api/game/place"].includes(url.pathname))return json({error:"invalid"},404);
   if(request.method!=="GET"&&request.method!=="POST")return json({error:"invalid"},405);

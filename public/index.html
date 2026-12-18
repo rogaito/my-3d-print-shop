@@ -10,12 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&amp;display=swap" />
-  <link rel="stylesheet" href="style.css?v=product-title-price-v1" />
+  <link rel="stylesheet" href="style.css?v=no-game-v1" />
   <script defer src="settings.js"></script>
   <script defer src="products.js?v=original-images-20261004-4"></script>
   <script defer src="language.js?v=footer-language-20261217"></script>
-  <script defer src="app.js?v=product-title-price-v1"></script>
-  <script defer src="game.js?v=print-layers-precision-v4"></script>
+  <script defer src="app.js?v=no-game-v1"></script>
 </head>
 <body>
   <a class="skip-link" href="#products">דלג למוצרים</a>
@@ -27,7 +26,6 @@
     <div class="container nav">
       <a class="brand" href="#top" id="brand-name">3D Print Studio</a>
       <div class="nav-actions">
-        <button type="button" id="tower-open" class="tower-launch" aria-label="משחק הנחות"><span aria-hidden="true">▰</span><span class="tower-launch-label">משחק</span></button>
         <button class="icon-btn top-action" id="search-focus" aria-label="עבור לחיפוש"><span>🔎</span><span>חיפוש</span></button>
         <button class="cart-btn top-action" id="cart-open" aria-label="פתח סל"><span>🛒</span><span>סל קניות</span><b id="cart-count">0</b></button>
       </div>
@@ -322,22 +320,6 @@
     <button class="mobile-nav-btn" id="mobile-cart"><span class="mobile-nav-icon">🛒</span><span>סל קניות <b id="mobile-cart-count">0</b></span></button>
   </nav>
 
-
-  <div class="tower-modal" id="tower-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tower-title" data-no-translate>
-    <div class="tower-shell">
-      <header class="tower-header"><div><span class="tower-eyebrow">3D PRINT STUDIO</span><h2 id="tower-title">אתגר המגדל</h2></div><button type="button" id="tower-close" aria-label="סגור משחק">✕</button></header>
-      <div class="tower-content">
-        <div class="tower-intro">
-          <p id="tower-guide">לחצו כדי להניח שכבות בתלת־ממד. החלק שחורג מהמגדל נחתך, והמשטח מצטמצם. דיוק מושלם שומר על הגודל. פספסתם את המגדל? המשחק נגמר!</p>
-          <div class="tower-prizes"><div><b>50</b><span>שכבות</span><strong>₪5</strong></div><div><b>100</b><span>שכבות</span><strong>₪10</strong></div><div><b>150</b><span>שכבות</span><strong>₪15</strong></div></div>
-          <p class="tower-rules" id="tower-rules">3 ניסיונות ביום · קנייה מינימלית של ₪75 במוצרים · ללא כפל הנחות · קופון חד־פעמי תקף לשבוע.</p>
-        </div>
-        <div class="tower-board"><div class="tower-stats"><span id="tower-score">0</span><span id="tower-attempts">—</span></div><canvas id="tower-canvas" width="360" height="360" aria-label="משטח משחק המגדל"></canvas><div class="tower-feedback" id="tower-feedback" role="status">לחצו התחלה כדי לשחק</div></div>
-        <button type="button" class="tower-action" id="tower-action">התחל משחק</button>
-        <p id="tower-reward" class="tower-reward" hidden></p>
-      </div>
-    </div>
-  </div>
 
   <footer class="shop-footer" id="site-footer" aria-label="מידע על החנות">
     <div class="container shop-footer-grid">

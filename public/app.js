@@ -355,18 +355,13 @@ function cartTotalValue() {
 const DELIVERY_FEE = 30;
 const DISCOUNT_MIN_UNITS = 4;
 const ORDER_DISCOUNT = 15;
-let towerReward = null;
 function normalCartDiscount(){return cartUnitCount() >= DISCOUNT_MIN_UNITS ? Math.min(ORDER_DISCOUNT,cartTotalValue()) : 0;}
-function gameCartDiscount(){return towerReward && towerReward.expires>Date.now() && cartTotalValue()>=75 ? towerReward.amount : 0;}
-function gameDiscountApplied(){return gameCartDiscount()>normalCartDiscount();}
-window.setTowerReward = function(reward){towerReward=reward;renderCart();if(checkoutModal?.classList.contains('open'))renderPaymentSummary();};
-function discountLabel(){return gameDiscountApplied() ? 'הנחת אתגר המגדל' : 'הנחת 4 מוצרים ומעלה';}
-function rewardProof(){return gameDiscountApplied() && towerReward?.code ? 'https://'+location.host+'/game/redeem?code='+encodeURIComponent(towerReward.code) : '';}
+function discountLabel(){return 'הנחת 4 מוצרים ומעלה';}
 function cartUnitCount() {
   return cartSnapshot().reduce((sum, item) => sum + item.qty, 0);
 }
 function cartDiscountValue() {
-  return Math.max(normalCartDiscount(),gameCartDiscount());
+  return normalCartDiscount();
 }
 function discountedCartTotal() {
   return cartTotalValue() - cartDiscountValue();
@@ -374,7 +369,7 @@ function discountedCartTotal() {
 function discountSummaryLine() {
   const discount = cartDiscountValue();
   return discount ? `<div class="payment-summary-line payment-discount-line">
-    <div><strong>${discountLabel()}</strong>${gameDiscountApplied() ? `<span data-no-translate>${escapeHtml(towerReward.code)}</span>` : ""}</div>
+    <div><strong>${discountLabel()}</strong></div>
     <b>−₪${discount}</b>
   </div>` : "";
 }
@@ -530,7 +525,7 @@ function renderCart() {
   $("#cart-discount-value").textContent = "−₪" + discount;
   const promo = $("#cart-promo");
   promo.hidden = !items.length;
-  promo.textContent = gameDiscountApplied() ? "הנחת המשחק הופעלה! קוד זכייה תקף להזמנה אחת." : discount ? "ההנחה הופעלה! חסכתם ₪15" : towerReward && totalCost<75 ? "קופון משחק זמין בקנייה של ₪75 לפחות." : `הוסיפו עוד ${DISCOUNT_MIN_UNITS - totalUnits === 1 ? "יחידה אחת" : (DISCOUNT_MIN_UNITS - totalUnits) + " יחידות"} וקבלו ₪15 הנחה`;
+  promo.textContent = discount ? "ההנחה הופעלה! חסכתם ₪15" : `הוסיפו עוד ${DISCOUNT_MIN_UNITS - totalUnits === 1 ? "יחידה אחת" : (DISCOUNT_MIN_UNITS - totalUnits) + " יחידות"} וקבלו ₪15 הנחה`;
   $("#cart-total-wrap").hidden = items.length === 0;
 
   if (!items.length) {
@@ -619,7 +614,7 @@ $("#whatsapp-order").addEventListener("click", () => {
   if (!items.length) return;
   const totalCost = discountedCartTotal();
   const discount = cartDiscountValue();
-  const discountText = discount ? `\n${discountLabel()}: −₪${discount}\n${rewardProof() ? "בדיקת קופון: "+rewardProof()+"\n" : ""}` : "";
+  const discountText = discount ? `\n${discountLabel()}: −₪${discount}\n` : "";
   const list = items.map((item, i) =>
     `${i+1}. ${item.product.name} — ₪${item.product.priceValue} × ${item.qty} = ₪${item.product.priceValue * item.qty} — צבע: ${item.color}`
   ).join("\n");
