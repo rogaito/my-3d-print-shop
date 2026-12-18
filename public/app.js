@@ -12,6 +12,7 @@ const productModalTitle = $("#product-modal-title");
 const productModalCategory = $("#product-modal-category");
 const productModalDescription = $("#product-modal-description");
 const productModalPrice = $("#product-modal-price");
+const productModalTotal = $("#product-modal-total");
 const productModalAdd = $("#product-modal-add");
 const productQty = $("#product-qty");
 const productQtyMinus = $("#product-qty-minus");
@@ -230,11 +231,14 @@ function updateProductModalPrice() {
   const p = productById(activeProductId);
   if (!p || !Number.isFinite(p.priceValue)) {
     productModalPrice.textContent = "מחיר לא הוגדר";
+    productModalTotal.hidden = true;
     return;
   }
   const qty = clampQty(productQty.value);
   productQty.value = qty;
-  productModalPrice.textContent = "₪" + p.priceValue + " × " + qty + " = ₪" + (p.priceValue * qty);
+  productModalPrice.textContent = "₪" + p.priceValue;
+  productModalTotal.hidden = qty === 1;
+  productModalTotal.textContent = (document.documentElement.lang === "en" ? "Total: " : "סה״כ: ") + "₪" + (p.priceValue * qty);
 }
 
 function renderColorOptions(p) {
